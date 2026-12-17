@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Scan History | NetScan – Network Port Scanner{% endblock %}
+{% block page_heading %}Scan History{% endblock %}
+{% block page_subheading %}Review, filter, export, or delete past scan records stored in SQLite{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-header">
+    <h2>Recorded Scans</h2>
+    <div class="history-search-wrap">
+      <input
+        type="text"
+        id="historySearchInput"
+        placeholder="Search by Scan ID, target IP, hostname, or scan type..."
+        aria-label="Search scan history"
+      >
+    </div>
+  </div>
+
+  <div id="historyAlert" class="inline-alert hidden" role="alert"></div>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Scan ID</th>
+          <th>Target IP / Host</th>
+          <th>Date &amp; Time</th>
+          <th>Scan Type</th>
+          <th>Total Ports</th>
+          <th>Open</th>
+          <th>Closed</th>
+          <th>Inconclusive</th>
+          <th>Duration</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="historyTableBody">
+        <tr>
+          <td colspan="10" class="empty-cell">Loading scan history...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Scan Detail Modal -->
+<div id="historyModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <div>
+        <h2 id="modalTitle">Scan Details</h2>
+        <p id="modalSubtitle" class="meta-text"></p>
+      </div>
+      <div class="modal-header-actions">
+        <button type="button" id="modalExportCsvBtn" class="btn btn-primary btn-sm">Export CSV</button>
+        <button type="button" id="closeModalBtn" class="btn btn-secondary btn-sm" aria-label="Close modal">Close</button>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <div class="mini-summary-row" id="modalSummaryRow"></div>
+
+      <div class="filter-toolbar">
+        <div class="filter-search">
+          <input type="text" id="modalSearchInput" placeholder="Filter ports or services...">
+        </div>
+        <div class="filter-selects">
+          <select id="modalStatusFilter">
+            <option value="all">All Statuses</option>
+            <option value="Open">Open</option>
+            <option value="Closed">Closed</option>
+            <option value="Inconclusive">Inconclusive</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>S.No.</th>
+              <th>Port</th>
+              <th>Protocol</th>
+              <th>Common Service</th>
+              <th>Status</th>
+              <th>Risk Information</th>
+            </tr>
+          </thead>
+          <tbody id="modalResultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

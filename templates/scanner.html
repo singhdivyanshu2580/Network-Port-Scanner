@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Port Scanner | NetScan – Network Port Scanner{% endblock %}
+{% block page_heading %}TCP Port Scanner{% endblock %}
+{% block page_subheading %}Identify open TCP ports and indicative services on authorized targets{% endblock %}
+
+{% block content %}
+<!-- Authorized-Use Notice -->
+<div class="notice-banner notice-warning" role="alert">
+  <svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+    <path d="M12 8v4M12 16h.01"/>
+  </svg>
+  <div>
+    <strong>Authorized-Use Notice:</strong> Network scanning must only be performed on systems you own or have explicit written authorization to test. This application enforces a server-side allowlist (default: <code>localhost</code> / <code>127.0.0.1</code>) and performs basic TCP connection checks only.
+  </div>
+</div>
+
+<!-- Scanner Configuration Card -->
+<section class="card">
+  <div class="card-header">
+    <h2>Scan Configuration</h2>
+    <span class="badge badge-yellow">TCP Connect()</span>
+  </div>
+
+  <form id="scanForm" class="scan-form" novalidate>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="targetInput">Target IP Address or Hostname</label>
+        <input
+          type="text"
+          id="targetInput"
+          name="target"
+          value="{{ default_target }}"
+          placeholder="e.g. localhost or 127.0.0.1"
+          required
+        >
+        <small class="field-hint">Default: <code>localhost</code> (allowlisted targets only)</small>
+      </div>
+
+      <div class="form-group">
+        <label for="scanMode">Scan Mode</label>
+        <select id="scanMode" name="scan_mode">
+          <option value="quick" selected>Quick Scan ({{ quick_ports|length }} common ports)</option>
+          <option value="standard">Standard Scan (Ports 1–1024)</option>
+          <option value="custom">Custom Scan (User-defined range)</option>
+        </select>
+        <small class="field-hint">Max custom range: {{ max_custom_ports }} ports</small>
+      </div>
+
+      <div class="form-group">
+        <label for="startPort">Starting Port</label>
+        <input
+          type="number"
+          id="startPort"
+          name="start_port"
+          min="1"
+          max="65535"
+          value="1"
+          disabled
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="endPort">Ending Port</label>
+        <input
+          type="number"
+          id="endPort"
+          name="end_port"
+          min="1"
+          max="65535"
+          value="1024"
+          disabled
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="timeoutInput">Connection Timeout (seconds)</label>
+        <input
+          type="number"
+          id="timeoutInput"
+          name="timeout"
+          min="0.2"
+          max="5.0"
+          step="0.1"
+          value="{{ default_timeout }}"
+          required
+        >
+        <small class="field-hint">Allowed range: 0.2s to 5.0s (2.5s recommended on Windows)</small>
+      </div>
+    </div>
+
+    <div id="scannerAlert" class="inline-alert hidden" role="alert"></div>
+
+    <div class="form-actions">
+      <button type="submit" id="startScanBtn" class="btn btn-primary">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        Start Scan
+      </button>
+
+      <button type="button" id="cancelScanBtn" class="btn btn-danger" disabled>
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12"/>
+        </svg>
+        Cancel Scan
+      </button>
+
+      <button type="button" id="clearResultsBtn" class="btn btn-secondary">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+        </svg>
+        Clear Results
+      </button>
+    </div>
+  </form>
+</section>
+
+<!-- Live Progress Card -->
+<section id="progressSection" class="card hidden">
+  <div class="progress-header">
+    <div>
+      <h2 id="progressTitle">Scanning Target...</h2>
+      <p class="meta-text" id="progressMeta">Waiting to start</p>
+    </div>
+    <span id="scanStatusBadge" class="badge badge-yellow">Running</span>
+  </div>
+
+  <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div id="progressBarFill" class="progress-fill" style="width: 0%;"></div>
+  </div>
+
+  <div class="progress-stats">
+    <span id="progressCountText">0 / 0 ports checked</span>
+    <span id="progressPercentText">0%</span>
+  </div>
+
+  <div class="mini-summary-row">
+    <div class="mini-chip">Target IP: <strong id="metaResolvedIp">—</strong></div>
+    <div class="mini-chip">Open: <strong class="text-green" id="metaOpenCount">0</strong></div>
+    <div class="mini-chip">Closed: <strong class="text-red" id="metaClosedCount">0</strong></div>
+    <div class="mini-chip">Inconclusive: <strong id="metaInconclusiveCount">0</strong></div>
+    <div class="mini-chip">Duration: <strong id="metaDuration">0.00s</strong></div>
+  </div>
+</section>
+
+<!-- Scan Results Section -->
+<section class="card">
+  <div class="card-header">
+    <h2>Scan Results</h2>
+    <button type="button" id="exportCurrentCsvBtn" class="btn btn-secondary btn-sm" disabled>
+      Export CSV
+    </button>
+  </div>
+
+  <div class="notice-banner notice-info">
+    <svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="M12 16v-4M12 8h.01"/>
+    </svg>
+    <div>
+      <strong>Important Assessment Note:</strong> An open port does <strong>not</strong> automatically indicate a vulnerability. Port-based service identification is <strong>indicative only</strong> (mapped from standard IANA port numbers), not a confirmed application or version fingerprint.
+    </div>
+  </div>
+
+  <!-- Search and Filter Controls -->
+  <div class="filter-toolbar">
+    <div class="filter-search">
+      <input
+        type="text"
+        id="resultSearchInput"
+        placeholder="Search by port number, service, or detail..."
+        aria-label="Search scan results"
+      >
+    </div>
+    <div class="filter-selects">
+      <select id="statusFilterSelect" aria-label="Filter by port status">
+        <option value="all">All Statuses</option>
+        <option value="Open">Open</option>
+        <option value="Closed">Closed</option>
+        <option value="Inconclusive">Inconclusive</option>
+      </select>
+
+      <select id="serviceFilterSelect" aria-label="Filter by service name">
+        <option value="all">All Services</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>S.No.</th>
+          <th>Port Number</th>
+          <th>Protocol</th>
+          <th>Common Service</th>
+          <th>Port Status</th>
+          <th>Risk Information</th>
+        </tr>
+      </thead>
+      <tbody id="scanResultsBody">
+        <tr>
+          <td colspan="6" class="empty-cell">No scan results yet. Configure a target above and click <strong>Start Scan</strong>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

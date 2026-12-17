@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}About Project | NetScan – Network Port Scanner{% endblock %}
+{% block page_heading %}About NetScan{% endblock %}
+{% block page_subheading %}Architecture, TCP socket mechanics, and defensive security controls{% endblock %}
+
+{% block content %}
+<section class="about-grid">
+  <article class="card">
+    <div class="card-header">
+      <h2>Project Overview</h2>
+      <span class="badge badge-yellow">Final-Year B.Tech IT</span>
+    </div>
+    <p class="body-copy">
+      <strong>NetScan – Network Port Scanner</strong> is an educational cybersecurity tool designed to demonstrate TCP service discovery, attack-surface visibility, and defensive web engineering principles. It is tailored for students preparing for <strong>Detection and Response</strong>, SOC Analyst, and Security Engineering interviews.
+    </p>
+    <p class="body-copy">
+      Unlike aggressive offensive scanners, NetScan performs transparent, non-intrusive TCP connection checks strictly against authorized targets configured in a server-side allowlist.
+    </p>
+  </article>
+
+  <article class="card">
+    <div class="card-header">
+      <h2>Authorized Target Scope</h2>
+      <span class="badge badge-green">Allowlist Active</span>
+    </div>
+    <p class="body-copy">
+      To prevent unauthorized network reconnaissance, the backend validates every target hostname and resolved IP address before opening any socket. Currently permitted targets:
+    </p>
+    <div class="tag-list">
+      {% for target in authorized_targets %}
+      <span class="code-tag">{{ target }}</span>
+      {% endfor %}
+    </div>
+    <p class="body-copy meta-top">
+      Additional laboratory hosts may be added by an administrator via <code>config.py</code> or the <code>NETSCAN_ALLOWLIST</code> environment variable.
+    </p>
+  </article>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>System Architecture Overview</h2>
+    <span class="badge badge-neutral">Layered Design</span>
+  </div>
+  <div class="arch-flow">
+    <div class="arch-step">
+      <span class="arch-num">1</span>
+      <h3>Web Frontend</h3>
+      <p>HTML5, CSS3 &amp; Vanilla JS fetch REST endpoints, render live progress bars, and escape output against XSS.</p>
+    </div>
+    <div class="arch-arrow">&rarr;</div>
+    <div class="arch-step">
+      <span class="arch-num">2</span>
+      <h3>Flask REST API</h3>
+      <p>Validates port bounds, enforces sliding-window rate limits, and returns structured JSON responses.</p>
+    </div>
+    <div class="arch-arrow">&rarr;</div>
+    <div class="arch-step">
+      <span class="arch-num">3</span>
+      <h3>Allowlist &amp; Socket Engine</h3>
+      <p>Resolves target IP, verifies allowlist authorization, and runs bounded TCP <code>connect()</code> threads.</p>
+    </div>
+    <div class="arch-arrow">&rarr;</div>
+    <div class="arch-step">
+      <span class="arch-num">4</span>
+      <h3>SQLite Persistence</h3>
+      <p>Stores completed scan metadata and per-port results using parameterized SQL queries.</p>
+    </div>
+  </div>
+</section>
+
+<section class="about-grid">
+  <article class="card">
+    <div class="card-header">
+      <h2>How TCP Connect Scanning Works</h2>
+    </div>
+    <ul class="guidance-list">
+      <li>
+        <span class="badge badge-open">Open</span>
+        <strong>TCP Handshake Completed:</strong> The client sends a <code>SYN</code> packet, the target replies with <code>SYN-ACK</code>, and the OS completes the handshake (<code>ACK</code>). <code>socket.connect()</code> returns without error.
+      </li>
+      <li>
+        <span class="badge badge-closed">Closed</span>
+        <strong>Connection Refused:</strong> The target host is reachable, but no process is listening on the port. It replies with a <code>TCP RST</code> packet (<code>ConnectionRefusedError</code>).
+      </li>
+      <li>
+        <span class="badge badge-inconclusive">Inconclusive</span>
+        <strong>Timeout / Filtered:</strong> No reply arrives before the configured socket timeout, or a network error occurs—often indicating a firewall dropping packets.
+      </li>
+    </ul>
+  </article>
+
+  <article class="card">
+    <div class="card-header">
+      <h2>Implemented Security Controls</h2>
+    </div>
+    <ul class="guidance-list">
+      <li><strong>Strict Input Validation:</strong> Enforces ports <code>1–65535</code>, custom scan-size caps, and bounded timeouts (<code>0.2s–5.0s</code>).</li>
+      <li><strong>DNS Rebinding Protection:</strong> Re-checks resolved IP addresses against authorized networks before connecting.</li>
+      <li><strong>SQL Injection Prevention:</strong> Uses parameterized <code>?</code> SQLite queries exclusively.</li>
+      <li><strong>XSS &amp; Header Hardening:</strong> Escapes dynamic text in JavaScript and sets <code>CSP</code>, <code>X-Frame-Options</code>, and <code>X-Content-Type-Options</code>.</li>
+      <li><strong>Safe Local Defaults:</strong> Runs bound to <code>127.0.0.1</code> with Flask <code>debug=False</code>.</li>
+    </ul>
+  </article>
+</section>
+{% endblock %}

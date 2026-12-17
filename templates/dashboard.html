@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | NetScan – Network Port Scanner{% endblock %}
+{% block page_heading %}Security Dashboard{% endblock %}
+{% block page_subheading %}Real-time overview calculated from recorded TCP port scans{% endblock %}
+
+{% block content %}
+<div class="section-header-bar">
+  <div>
+    <p class="meta-text">Last Scan Date &amp; Time: <strong id="dashLastScanTime">Loading...</strong></p>
+  </div>
+  <a href="{{ url_for('scanner_page') }}" class="btn btn-primary">
+    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <polygon points="5 3 19 12 5 21 5 3"/>
+    </svg>
+    Quick Start Scan
+  </a>
+</div>
+
+<!-- Summary Cards -->
+<section class="stats-grid" aria-label="Dashboard Summary">
+  <article class="card stat-card">
+    <div class="stat-icon stat-icon-yellow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+    </div>
+    <div>
+      <p class="stat-label">Total Scans Performed</p>
+      <p class="stat-value" id="statTotalScans">0</p>
+    </div>
+  </article>
+
+  <article class="card stat-card">
+    <div class="stat-icon stat-icon-green">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M20 6L9 17l-5-5"/>
+      </svg>
+    </div>
+    <div>
+      <p class="stat-label">Total Open Ports Detected</p>
+      <p class="stat-value text-green" id="statOpenPorts">0</p>
+    </div>
+  </article>
+
+  <article class="card stat-card">
+    <div class="stat-icon stat-icon-red">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M15 9l-6 6M9 9l6 6"/>
+      </svg>
+    </div>
+    <div>
+      <p class="stat-label">Total Closed Ports Detected</p>
+      <p class="stat-value text-red" id="statClosedPorts">0</p>
+    </div>
+  </article>
+
+  <article class="card stat-card">
+    <div class="stat-icon stat-icon-charcoal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="2" y="3" width="20" height="14" rx="2"/>
+        <path d="M8 21h8M12 17v4"/>
+      </svg>
+    </div>
+    <div>
+      <p class="stat-label">Last Scanned Target</p>
+      <p class="stat-value stat-value-sm" id="statLastTarget">No scans yet</p>
+    </div>
+  </article>
+</section>
+
+<!-- Distribution Chart & Recent Activity -->
+<section class="dashboard-grid">
+  <article class="card">
+    <div class="card-header">
+      <h2>Open vs Closed Port Distribution</h2>
+      <span class="badge badge-neutral">Live SQLite Metrics</span>
+    </div>
+    <div class="chart-container" id="portDistributionChart">
+      <p class="empty-state">Run a scan to visualize open vs closed port distribution.</p>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card-header">
+      <h2>Detection &amp; Response Guidance</h2>
+      <span class="badge badge-yellow">Best Practices</span>
+    </div>
+    <ul class="guidance-list">
+      <li>
+        <strong>Verify Authorized Scope:</strong> Only scan <code>localhost</code> or systems explicitly included in the server allowlist.
+      </li>
+      <li>
+        <strong>Baseline Open Services:</strong> Compare open TCP ports against expected business or lab services to spot unauthorized listeners.
+      </li>
+      <li>
+        <strong>Interpret Results Carefully:</strong> An open port indicates a listening socket, not automatically a confirmed vulnerability.
+      </li>
+      <li>
+        <strong>Investigate Inconclusive Ports:</strong> Timeouts often indicate host firewalls or packet filtering dropping SYN packets.
+      </li>
+    </ul>
+  </article>
+</section>
+
+<!-- Recent Scan Results -->
+<section class="card">
+  <div class="card-header">
+    <h2>Recent Scan Results</h2>
+    <a href="{{ url_for('history_page') }}" class="link-action">View Full History &rarr;</a>
+  </div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Scan ID</th>
+          <th>Target</th>
+          <th>Scan Type</th>
+          <th>Ports Scanned</th>
+          <th>Open</th>
+          <th>Closed</th>
+          <th>Duration</th>
+          <th>Date &amp; Time</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="recentScansBody">
+        <tr>
+          <td colspan="9" class="empty-cell">Loading recent scans...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
